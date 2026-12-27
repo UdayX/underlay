@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grids</title>
+<style>
+  /* Surfaces are tints over Illustrator's own panel color, so all four UI brightness levels work. */
+  :root {
+    --bg: #323232; --fg: #f2f2f2; --dim: #cacaca; --field: rgba(0,0,0,.28); --raise: rgba(255,255,255,.17); --hover: rgba(255,255,255,.08);
+    --rule: rgba(255,255,255,.12); --focus: #7db8ff; --btn: #1a6bd0; --btn-hover: #2577de; --err: #ffb3b3; --pop: #262626; --edge: rgba(255,255,255,.42);
+    --out: cubic-bezier(.23,1,.32,1);
+  }
+  body.light {
+    --bg: #f0f0f0; --fg: #161616; --dim: #303030; --field: rgba(0,0,0,.09); --raise: #fff; --hover: rgba(0,0,0,.05);
+    --rule: rgba(0,0,0,.14); --focus: #0b57b0; --btn: #1a62bd; --btn-hover: #1555a6; --err: #800c0c; --pop: #fafafa; --edge: rgba(0,0,0,.5);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding: 8px 0 64px; } /* keeps whatever gets focus clear of the footer */
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 12px/1.35 -apple-system, "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; }
+  main { display: flex; flex-direction: column; min-height: 100vh; padding: 12px 12px 0; }
+  h2 { margin: 0; font-size: 12px; font-weight: 600; }
+  svg { display: block; }
+  .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .stack { display: grid; gap: 6px; margin-bottom: 16px; }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .dim { color: var(--dim); }
+
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 10px; background: var(--field); color: var(--fg); border: 0; border-radius: 6px; font: inherit; cursor: pointer; transition: transform 140ms var(--out), background-color 120ms ease; }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  .primary { flex: 1; background: var(--btn); color: #fff; font-weight: 600; }
+  .icon { width: 28px; padding: 0; background: none; color: var(--dim); }
+  @media (hover: hover) {
+    button:hover:enabled { background-color: var(--raise); }
+    .primary:hover:enabled { background-color: var(--btn-hover); }
+    .icon:hover:enabled { color: var(--fg); }
+  }
+
+  /* The miniature: the artboard or shape as it is, with the grid on it. */
+  #stage { display: grid; place-items: center; height: 120px; margin-bottom: 8px; padding: 12px; border-radius: 8px; background: var(--field); }
+  .pic { overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+  .where { justify-content: space-between; min-height: 30px; margin-bottom: 8px; }
+  #status { margin: 0; min-width: 0; color: var(--dim); overflow-wrap: anywhere; }
+  #status.err { color: var(--err); }
+  select { flex: none; height: 26px; padding: 0 20px 0 8px; border: 0; border-radius: 6px; color: var(--fg); font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none;
+    background: linear-gradient(45deg, transparent 50%, var(--dim) 50%) right 11px center / 4px 4px no-repeat, linear-gradient(-45deg, transparent 50%, var(--dim) 50%) right 7px center / 4px 4px no-repeat, var(--field); }
+  option { color: #161616; background: #fff; }
+
+  input[type=text], input[type=number] { min-width: 0; height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--field); color: var(--fg); font: inherit; font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; }
+  input[type=number]::-webkit-inner-spin-button { display: none; }
+  input::placeholder { color: var(--dim); opacity: 1; }
+  input:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
+  input[aria-invalid=true] { box-shadow: inset 0 0 0 1.5px var(--err); }
+
+  /* Label, slider and value in one bar. Drag the left part, type in the right. */
+  .dial { position: relative; display: flex; height: 34px; }
+  .dial label { position: absolute; left: 10px; top: 0; line-height: 25px; pointer-events: none; }
+  .dial input:not([type=range]) { flex: none; width: 66px; height: 34px; border-radius: 0 6px 6px 0; border-left: 1px solid var(--rule); text-align: right; }
+  .dial input[type=range] { flex: 1; min-width: 0; height: 34px; margin: 0; padding: 0 10px; border-radius: 6px 0 0 6px; cursor: ew-resize; background: var(--field); -webkit-appearance: none; appearance: none; }
+  .dial input[type=range]::-webkit-slider-runnable-track { height: 2px; margin-top: 20px; border-radius: 1px;
+    background: linear-gradient(var(--fg), var(--fg)) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat, var(--edge); }
+  .dial input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 9px; margin-top: -3.5px; border-radius: 50%; background: var(--fg); }
+  @media (hover: hover) { .dial:not(.off) input[type=range]:hover { background: linear-gradient(var(--hover), var(--hover)), var(--field); } }
+  .dial input[type=range]:focus-visible { outline-offset: -2px; }
+  .dial.off { opacity: .45; }
+  .dial.off input { cursor: default; }
+  #opacityOut { width: 66px; line-height: 34px; padding-right: 8px; text-align: right; border-left: 1px solid var(--rule); border-radius: 0 6px 6px 0; background: var(--field); font-variant-numeric: tabular-nums; }
+
+  .seg { display: flex; padding: 2px; border-radius: 7px; background: var(--field); }
+  .seg label { flex: 1 1 auto; }
+  .seg span { display: flex; align-items: center; justify-content: center; gap: 5px; height: 26px; padding: 0 6px; border-radius: 5px; color: var(--dim); white-space: nowrap; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
+  .seg input:checked + span { background: var(--raise); color: var(--fg); font-weight: 600; box-shadow: inset 0 0 0 1px var(--edge); }
+  @media (hover: hover) { .seg input:not(:checked) + span:hover { color: var(--fg); background: var(--hover); } }
+  .seg input, .swatches input, .toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg input:focus-visible + span, .swatches input:focus-visible + span, .toggle input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tagged { position: relative; display: block; }
+  .tagged input { width: 100%; text-align: right; }
+  .tagged span { position: absolute; left: 10px; line-height: 30px; pointer-events: none; }
+  /* Column widths and row heights: one segment per track, a grip on every line between them */
+  #colBarBox, #rowBarBox { min-width: 0; } /* scroll inside the panel instead of widening it */
+  .scroll { max-height: 240px; overflow: auto; border-radius: 4px; }
+  /* Illustrator's own web view draws bright white scrollbars otherwise. A fixed grey, as the page's bar can't see the theme set on body. */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 4px; background: #8a8a8a; background-clip: padding-box; }
+  .bar { position: relative; display: flex; gap: 2px; height: 34px; }
+  .bar.down { flex-direction: column; }
+  .track { flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; border-radius: 4px; background: var(--field); }
+  .track input { display: block; width: 100%; height: 100%; padding: 0 4px; border-radius: 4px; background: none; text-align: center; }
+  .grip { position: absolute; top: 0; bottom: 0; width: 16px; margin-left: -8px; cursor: col-resize; touch-action: none; }
+  .grip::after { content: ""; position: absolute; top: 8px; bottom: 8px; left: 6px; width: 4px; border-radius: 2px; background: var(--fg); }
+  .grip:focus-visible { outline-offset: -1px; }
+  .down input { padding: 0 9px; text-align: left; } /* clear of the handles, which sit in the middle */
+  .down .grip { bottom: auto; left: 0; right: 0; width: auto; height: 12px; margin: -6px 0 0; cursor: row-resize; }
+  .down .grip::after { top: 4px; bottom: auto; left: calc(50% - 14px); width: 28px; height: 4px; }
+  .check { display: flex; align-items: center; gap: 6px; min-height: 26px; cursor: pointer; }
+  .check input { margin: 0; accent-color: var(--btn); }
+  .toggle input:checked + span { background: var(--raise); color: var(--fg); box-shadow: inset 0 0 0 1px var(--edge); }
+
+  .swatches { display: flex; justify-content: space-between; padding: 2px 0; }
+  .swatches span { display: block; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--edge); cursor: pointer; }
+  .swatches input:checked + span { border: 2px solid var(--fg); box-shadow: inset 0 0 0 2.5px var(--bg); }
+
+  /* Presets */
+  .presets { position: relative; margin-bottom: 6px; }
+  #presetBtn { width: 100%; height: 38px; justify-content: flex-start; padding: 0 10px 0 6px; }
+  #presetBtn .name { flex: 1; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+  #presetBtn:active { transform: none; }
+  #gallery { position: absolute; z-index: 3; top: 42px; left: 0; right: 0; display: flex; flex-direction: column; max-height: 420px; overflow: hidden; border-radius: 8px; background: var(--pop); box-shadow: 0 0 0 1px var(--rule), 0 10px 28px rgba(0,0,0,.4); transform-origin: 50% 0; animation: open 140ms var(--out); }
+  @keyframes open { from { opacity: 0; transform: scale(.97); } }
+  #tiles { overflow: auto; padding: 10px 10px 0; }
+  #gallery h2 { margin: 0 0 6px; }
+  #saveForm { flex: none; padding: 10px; border-top: 1px solid var(--rule); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .tile { display: flex; }
+  .tile > button:first-child { flex: 1; min-width: 0; flex-direction: column; justify-content: flex-start; gap: 5px; height: auto; min-height: 82px; padding: 8px 4px 5px; font-size: 11px; line-height: 1.25; text-align: center; }
+  .tile > button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--focus); }
+  .tile .frame { display: grid; place-items: center; height: 40px; }
+  .tile .label { max-width: 100%; overflow-wrap: anywhere; }
+
+  /* Grids in the document */
+  ul { list-style: none; margin: 4px -6px 12px; padding: 0; }
+  li { display: flex; align-items: center; border-radius: 6px; }
+  li .name { flex: 1; min-width: 0; height: 36px; padding: 0 6px; justify-content: flex-start; background: none; }
+  li .name .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .frame, #presetBtn .frame { display: grid; place-items: center; flex: none; width: 34px; height: 26px; }
+  li.on { background: var(--raise); box-shadow: inset 0 0 0 1px var(--edge); }
+  li.off .frame { opacity: .4; }
+  li.off .t { color: var(--dim); }
+
+  footer { position: sticky; z-index: 2; bottom: 0; margin: auto -12px 0; padding: 10px 12px; background: var(--bg); border-top: 1px solid var(--rule); }
+  footer button, .toggle span { height: 32px; }
+  .toggle span { display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 6px; background: var(--field); cursor: pointer; transition: background-color 120ms ease; }
+  .toggle input:checked + span .shut, .toggle input:not(:checked) + span .open { display: none; }
+  @media (prefers-reduced-motion: reduce) { #gallery { animation: none; } button:active { transform: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="stage" aria-hidden="true"></div>
+  <div class="row where">
+    <p id="status" role="status">Loading…</p>
+    <select id="unit" aria-label="Units" title="Units for every field">
+      <option>mm</option><option>cm</option><option>in</option><option>pt</option><option>px</option><option value="pc">pica</option><option>%</option>
+    </select>
+  </div>
+
+  <div class="presets">
+    <button id="presetBtn" aria-expanded="false" aria-controls="gallery"></button>
+    <div id="gallery" role="group" aria-label="Presets" hidden>
+      <div id="tiles"></div>
+      <form class="row" id="saveForm" autocomplete="off">
+        <input type="text" id="presetName" maxlength="60" placeholder="Name these settings" aria-label="Name for a new preset" style="flex: 1">
+        <button id="saveGo">Save</button>
+        <span id="binSlot"></span>
+      </form>
+    </div>
+  </div>
+
+  <form id="form" autocomplete="off">
+    <div class="seg" role="radiogroup" aria-label="Grid type" style="margin-bottom: 10px">
+      <label><input type="radio" name="type" value="layout" checked><span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h2.6v11H2.5zM6.7 2.5h2.6v11H6.7zM10.9 2.5h2.6v11h-2.6z"/></svg>Layout</span></label>
+      <label><input type="radio" name="type" value="baseline"><span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12"/></svg>Baseline</span></label>
+      <label><input type="radio" name="type" value="square"><span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>Square</span></label>
+    </div>
+
+    <section class="stack" data-for="layout">
+      <div class="dial"><input type="range" data-slide="cols" min="0" max="100" aria-label="Columns slider"><label for="cols">Columns</label><input type="number" id="cols" name="cols" min="0" max="200" value="12"></div>
+      <div class="dial"><input type="range" data-slide="gx" min="0" aria-label="Column gutter slider"><label for="gx">Column gutter</label><input type="text" id="gx" name="gx" value="2%"></div>
+      <div id="colBarBox">
+        <div class="row" style="justify-content: space-between; min-height: 26px"><span id="colBarTitle">Column widths</span><button type="button" id="colBarEqual" style="height: 24px">Make equal</button></div>
+        <div class="scroll"><div id="colBar" class="bar" role="group" aria-labelledby="colBarTitle"></div></div>
+        <input type="hidden" name="widths" value="">
+      </div>
+      <div class="dial"><input type="range" data-slide="rows" min="0" max="100" aria-label="Rows slider"><label for="rows">Rows</label><input type="number" id="rows" name="rows" min="0" max="200" value="0"></div>
+      <div class="dial"><input type="range" data-slide="gy" min="0" aria-label="Row gutter slider"><label for="gy">Row gutter</label><input type="text" id="gy" name="gy" value="2%"></div>
+      <div id="rowBarBox">
+        <div class="row" style="justify-content: space-between; min-height: 26px"><span id="rowBarTitle">Row heights</span><button type="button" id="rowBarEqual" style="height: 24px">Make equal</button></div>
+        <div class="scroll"><div id="rowBar" class="bar down" role="group" aria-labelledby="rowBarTitle"></div></div>
+        <input type="hidden" name="heights" value="">
+      </div>
+      <div class="two">
+        <label class="tagged"><span>Cell width</span><input type="text" name="cw" placeholder="Auto" aria-label="Column width"></label>
+        <label class="tagged"><span>Cell height</span><input type="text" name="rh" placeholder="Auto" aria-label="Row height"></label>
+      </div>
+      <label class="check" id="centerRow"><input type="checkbox" name="center" checked> Center inside margins</label>
+    </section>
+
+    <section class="stack" data-for="baseline" hidden>
+      <label class="tagged"><span>Line every</span><input type="text" name="leading" value="12 pt"></label>
+      <label class="tagged"><span>Start after</span><input type="text" name="start" value="0"></label>
+    </section>
+
+    <section class="stack" data-for="square" hidden>
+      <label class="tagged"><span>Line every</span><input type="text" name="cell" value="10%"></label>
+      <label class="tagged"><span>Subdivisions</span><input type="number" name="sub" min="1" max="50" value="4"></label>
+    </section>
+
+    <section class="stack">
+      <div class="row" style="justify-content: space-between"><h2>Margins</h2><label class="check"><input type="checkbox" name="same" checked> Same on all sides</label></div>
+      <div class="dial" id="oneMargin"><input type="range" data-slide="mall" min="0" aria-label="Margin slider"><label for="mall">All sides</label><input type="text" id="mall" name="mall" value="5%" aria-label="Margin on all sides"></div>
+      <div class="stack" id="sides" style="margin: 0" hidden>
+        <div class="dial"><input type="range" data-slide="mt" min="0" aria-label="Top margin slider"><label for="mt">Top</label><input type="text" id="mt" name="mt" value="5%" aria-label="Top margin"></div>
+        <div class="dial"><input type="range" data-slide="mb" min="0" aria-label="Bottom margin slider"><label for="mb">Bottom</label><input type="text" id="mb" name="mb" value="5%" aria-label="Bottom margin"></div>
+        <div class="dial"><input type="range" data-slide="ml" min="0" aria-label="Left margin slider"><label for="ml">Left</label><input type="text" id="ml" name="ml" value="5%" aria-label="Left margin"></div>
+        <div class="dial"><input type="range" data-slide="mr" min="0" aria-label="Right margin slider"><label for="mr">Right</label><input type="text" id="mr" name="mr" value="5%" aria-label="Right margin"></div>
+      </div>
+    </section>
+
+    <section class="stack">
+      <div class="seg" role="radiogroup" aria-label="Draw as">
+        <label id="fillOption"><input type="radio" name="style" value="fill" checked><span>Fill</span></label>
+        <label><input type="radio" name="style" value="lines"><span>Lines</span></label>
+        <label><input type="radio" name="style" value="guides"><span>Guides</span></label>
+      </div>
+      <label class="check" id="bleedRow"><input type="checkbox" name="bleed"> Extend lines to the edges</label>
+      <div class="two" id="look" style="align-items: center; grid-template-columns: 1fr">
+        <div class="swatches" role="radiogroup" aria-label="Color">
+          <label><input type="radio" name="color" value="#00AEEF" aria-label="Cyan" checked><span title="Cyan" style="background:#00AEEF"></span></label>
+          <label><input type="radio" name="color" value="#FF00AA" aria-label="Magenta"><span title="Magenta" style="background:#FF00AA"></span></label>
+          <label><input type="radio" name="color" value="#FF3B30" aria-label="Red"><span title="Red" style="background:#FF3B30"></span></label>
+          <label><input type="radio" name="color" value="#FF9500" aria-label="Orange"><span title="Orange" style="background:#FF9500"></span></label>
+          <label><input type="radio" name="color" value="#00A651" aria-label="Green"><span title="Green" style="background:#00A651"></span></label>
+          <label><input type="radio" name="color" value="#000000" aria-label="Black"><span title="Black" style="background:#000"></span></label>
+        </div>
+        <div class="dial"><input type="range" id="opacity" name="opacity" min="5" max="100" step="5" value="20"><label for="opacity">Opacity</label><output id="opacityOut" for="opacity">20%</output></div>
+      </div>
+    </section>
+
+    <section class="stack">
+      <h2 id="onTitle">Place on</h2>
+      <div class="seg" role="radiogroup" aria-labelledby="onTitle">
+        <label><input type="radio" name="on" value="artboard" checked><span>Artboard</span></label>
+        <label><input type="radio" name="on" value="all"><span>All artboards</span></label>
+        <label><input type="radio" name="on" value="shapes"><span>Shapes</span></label>
+      </div>
+    </section>
+  </form>
+
+  <div class="row" style="justify-content: space-between; min-height: 30px"><h2>Grids</h2><button id="showAll" hidden></button></div>
+  <p class="dim" id="hint" style="margin: 0"></p>
+  <ul id="list"></ul>
+
+  <footer>
+    <div class="row" id="addBar">
+      <label class="toggle"><input type="checkbox" id="preview"><span title="Show it on the canvas before adding"><svg class="ico open" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/></svg><svg class="ico shut" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8ZM2.5 13.5l11-11"/></svg>Preview</span></label>
+      <button class="primary" id="add" form="form">Add grid</button>
+    </div>
+    <div class="row" id="editBar" hidden>
+      <button type="button" id="refit" title="Redraw to match the artboard or shape as it is now">Refit</button>
+      <button type="button" id="revert" title="Undo changes made since you started editing">Revert</button>
+      <button type="button" class="primary" id="done">Done</button>
+    </div>
+  </footer>
+</main>
+
+<script src="grid-math.js"></script>
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var cep = window.__adobe_cep__;
+  var form = $("form"), f = form.elements;
+  var info = null;      // last gridInfo() from Illustrator
+  var editing = null;   // {id, before: settings when editing began} while an existing grid is open
+  var error = "";       // problem with the last change, kept until the next one works
+  var where = "";       // artboard/selection the preview was last drawn for
+
+  // ---- talking to Illustrator: one call at a time, scripts built when their turn comes ----
+
+  var queue = [], busy = false;
+
+  function run(job) {
+    if (queue.indexOf(job) < 0) queue.push(job); // a waiting redraw already picks up the newest values
+    next();
+  }
+
+  function next() {
+    if (busy || !queue.length) return;
+    var job = queue.shift(), script = job();
+    if (!script) return next();
+    busy = true;
+    if (!cep) { busy = false; return show({ ok: false, msg: "Open this panel in Illustrator: Window > Extensions > Grids" }); }
+    cep.evalScript(script, function (r) {
+      var o;
+      busy = false;
+      try { o = JSON.parse(r); } catch (e) { o = { ok: false, msg: "Illustrator didn't answer. " + r }; }
+      (job.done || show)(o);
+      next();
+    });
+  }
+
+  // JS literal for evalScript, ASCII only.
+  function lit(v) {
+    return JSON.stringify(v).replace(/[^\x20-\x7e]/g, function (c) { return "\\u" + ("000" + c.charCodeAt(0).toString(16)).slice(-4); });
+  }
+
+  // ---- form <-> settings. Lengths are stored in document points, or as "5%" ----
+
+  var LENGTHS = { gx: 0, gy: 0, cw: 0, rh: 0, leading: 0, cell: 0, start: 0, mall: 1, mt: 1, mr: 1, mb: 1, ml: 1 }; // 1 = may be negative (bleed)
+
+  var unit = localStorage.gridUnit || ""; // what every field shows; "" until the first document tells us
+
+  function per(u) { return MM[u] / MM.pt / info.scale; } // document points per unit
+
+  // Leading is set in points everywhere in Illustrator, so that one field ignores the picker.
+  function unitOf(name) { return name === "leading" ? "pt" : unit; }
+
+  // The area a grid would land on now: what "%" and the slider ranges are measured against.
+  function area() { return f.on.value === "shapes" && info.shape ? info.shape : info.box; }
+  function shortSide() { return Math.min(area().w, area().h) || 1; }
+
+  function tidy(x, step) { return +(Math.round(x / step) * step).toFixed(4); }
+
+  // A round step for dialling values up to max: 1 mm on A4, 1 pt, 0.01 in...
+  function niceStep(max) { return Math.pow(10, Math.floor(Math.log10(max / 20))); }
+
+  // -> document points, "5%", or null if unreadable.
+  function readLength(name, text) {
+    var s = String(text === undefined ? f[name].value : text).trim(), u = unitOf(name), v, pct = /^(-?\d*\.?\d+)\s*%$/.exec(s);
+    if (!s) return 0;
+    if (pct) v = parseFloat(pct[1]);
+    else if (u === "%" && !/[a-z"']/i.test(s)) { v = parseLength(s, "pt"); pct = true; }
+    else v = parseLength(s, u === "%" ? info.unit : u);
+    if (v === null || (v < 0 && !LENGTHS[name])) return null;
+    return pct ? v + "%" : v * per(u === "%" ? info.unit : u);
+  }
+
+  // convert: turn "5%" into the current unit. round: to an easy number, for presets.
+  function writeLength(name, v, convert, round) {
+    var u = unitOf(name), auto = name === "cw" || name === "rh", pts;
+    if (auto && !resolve(v, 1, 1)) { f[name].value = ""; return; }
+    if (typeof v === "string" && (!convert || u === "%")) { f[name].value = v; return; }
+    pts = resolve(v, shortSide(), shortSide());
+    var x = u === "%" ? pts / shortSide() * 100 : pts / per(u);
+    if (round) x = tidy(x, niceStep(shortSide() / 10 / per(u === "%" ? "pt" : u)));
+    f[name].value = Math.round(x * 1000) / 1000 + (u === "%" ? "%" : " " + u);
+  }
+
+  function setUnit(u, round) {
+    var v = {};
+    Object.keys(LENGTHS).forEach(function (n) { v[n] = readLength(n); });
+    unit = u;
+    Object.keys(LENGTHS).forEach(function (n) { if (v[n] !== null) writeLength(n, v[n], true, round && typeof v[n] === "string"); });
+    $("unit").value = u;
+  }
+
+  // "31:37" -> [31, 37], or null (all equal) unless there is one usable number per column or row.
+  function readSizes(text, n) {
+    var w = String(text || "").split(":").map(Number);
+    return n > 1 && w.length === n && w.every(function (x) { return x > 0 && isFinite(x); }) ? w : null;
+  }
+
+  // -> settings, or null with the bad fields marked.
+  function read() {
+    var s = { type: f.type.value, style: f.style.value, color: f.color.value, opacity: +f.opacity.value, center: f.center.checked, bleed: f.bleed.checked, on: f.on.value };
+    var used = { layout: ["gx", "gy", "cw", "rh"], baseline: ["leading", "start"], square: ["cell"] }[s.type];
+    used = used.concat(f.same.checked ? ["mall"] : ["mt", "mr", "mb", "ml"]);
+    var bad = null, v = {};
+    if (s.type !== "layout" && s.style === "fill") s.style = "lines";
+    Object.keys(LENGTHS).forEach(function (n) {
+      v[n] = readLength(n);
+      var wrong = v[n] === null && used.indexOf(n) >= 0 && !f[n].disabled;
+      f[n].setAttribute("aria-invalid", wrong);
+      if (wrong) bad = bad || "Use a length like 5 mm, 12 pt or 1/4 in.";
+      if (v[n] === null) v[n] = 0;
+    });
+    [["cols", "layout"], ["rows", "layout"], ["sub", "square"]].forEach(function (c) {
+      var el = f[c[0]], n = Number(el.value), wrong = s.type === c[1] && (el.value === "" || n % 1 !== 0 || n < +el.min || n > +el.max);
+      el.setAttribute("aria-invalid", wrong);
+      if (wrong) bad = bad || "Use a whole number from " + el.min + " to " + el.max + ".";
+      s[c[0]] = wrong ? +el.min : n;
+    });
+    if (bad) { error = bad; return null; }
+    s.gx = v.gx; s.gy = v.gy; s.cw = v.cw; s.rh = v.rh; s.start = v.start;
+    s.step = s.type === "square" ? v.cell : v.leading;
+    ["mt", "mr", "mb", "ml"].forEach(function (m) { s[m] = f.same.checked ? v.mall : v[m]; });
+    s.widths = readSizes(f.widths.value, s.cols);
+    s.heights = readSizes(f.heights.value, s.rows);
+    if (s.type === "layout") {
+      s.label = s.cols && s.rows ? s.cols + " × " + s.rows : s.cols ? s.cols + " columns" : s.rows ? s.rows + " rows" : "margins";
+    } else {
+      s.label = s.type + " " + f[s.type === "square" ? "cell" : "leading"].value.trim();
+    }
+    return s;
+  }
+
+  function write(s) {
+    ["type", "style", "color", "opacity", "on", "cols", "rows", "sub"].forEach(function (n) { f[n].value = s[n]; });
+    f.center.checked = s.center;
+    f.bleed.checked = !!s.bleed;
+    f.widths.value = (s.widths || []).join(":");
+    f.heights.value = (s.heights || []).join(":");
+    ["gx", "gy", "cw", "rh", "start", "mt", "mr", "mb", "ml"].forEach(function (n) { writeLength(n, s[n]); });
+    if (s.type !== "layout") writeLength(s.type === "square" ? "cell" : "leading", s.step);
+    f.same.checked = s.mt === s.mr && s.mt === s.mb && s.mt === s.ml;
+    writeLength("mall", s.mt);
+  }
+
+  // ---- presets: a preset is the form's own values, minus where the grid goes ----
+
+  // Percentages here are turned into round numbers in the current unit when picked.
+  var BUILT_IN = {
+    "12 columns": { type: "layout", cols: 12, rows: 0, gx: "2%", gy: "2%", mall: "5%" },
+    "4 columns, mobile": { type: "layout", cols: 4, rows: 0, gx: "4%", gy: "4%", mall: "4%" },
+    "3 columns, editorial": { type: "layout", cols: 3, rows: 0, gx: "3%", gy: "3%", mall: "8%" },
+    "Modular 6 × 8": { type: "layout", cols: 6, rows: 8, gx: "2%", gy: "2%", mall: "6%" },
+    "Poster 4 × 6": { type: "layout", cols: 4, rows: 6, gx: "3%", gy: "3%", mall: "5%" },
+    "Signage lines": { type: "layout", cols: 2, widths: "46:54", rows: 52, gx: "0%", gy: "0%", same: false, mt: "20%", mb: "0%", ml: "12%", mr: "12%", style: "lines", bleed: true },
+    "Rule of thirds": { type: "layout", cols: 3, rows: 3, gx: "0%", gy: "0%", mall: "0%", style: "lines" },
+    "Center lines": { type: "layout", cols: 2, rows: 2, gx: "0%", gy: "0%", mall: "0%", style: "lines" },
+    "Margins only": { type: "layout", cols: 0, rows: 0, gx: "0%", gy: "0%", mall: "5%", style: "lines" },
+    "Baseline 12 pt": { type: "baseline", leading: "12 pt", start: "0%", mall: "5%", style: "lines" },
+    "Square grid": { type: "square", cell: "10%", sub: 4, mall: "0%", style: "lines" }
+  };
+  var own = null;   // the user's presets by name; null while unread or unreadable, so we never overwrite them blind
+  var picked = "";  // "b:name" or "o:name"
+  var note = "";    // one-off message, cleared by the next change
+
+  function snapshot() {
+    var o = {};
+    [].forEach.call(f, function (el) {
+      if (el.name && (el.type !== "radio" || el.checked)) o[el.name] = el.type === "checkbox" ? el.checked : el.value;
+    });
+    return o;
+  }
+
+  function fill(o) {
+    Object.keys(o).forEach(function (n) { if (f[n]) f[n][typeof o[n] === "boolean" ? "checked" : "value"] = o[n]; });
+  }
+
+  function pickPreset(key) {
+    var builtIn = key[0] === "b", o = (builtIn ? BUILT_IN : own)[key.slice(2)];
+    fill({ widths: "", heights: "" }); // presets saved before these existed don't mention them
+    if (builtIn) {
+      fill({ cw: "", rh: "", same: true, bleed: false, style: o.style || "fill" });
+      if (!o.style && f.opacity.value > 50) f.opacity.value = 20; // a full-strength fill would hide the artwork
+      if (o.style && f.opacity.value < 50) f.opacity.value = 80;  // and hairlines vanish at fill strength
+    }
+    fill(o);
+    ["mt", "mr", "mb", "ml"].forEach(function (m) { if (f.same.checked) f[m].value = f.mall.value; });
+    if (builtIn) Object.keys(LENGTHS).forEach(function (n) {
+      var v = readLength(n);
+      if (typeof v === "string") writeLength(n, v, true, true);
+    });
+    changed(true);
+    picked = key;
+    paint();
+  }
+
+  // Settings a preset would give on the current area, for its picture.
+  function presetSettings(o) {
+    var s = { type: o.type, style: o.style || "fill", color: o.color || f.color.value, opacity: 100, center: o.center !== false, bleed: !!o.bleed, widths: readSizes(o.widths, +o.cols), heights: readSizes(o.heights, +o.rows), cols: +o.cols, rows: +o.rows, sub: 1 };
+    ["gx", "gy", "cw", "rh", "start"].forEach(function (n) { s[n] = readLength(n, o[n] || ""); });
+    s.step = o.type === "square" ? readLength("cell", o.cell) : readLength("leading", o.leading || "");
+    ["mt", "mr", "mb", "ml"].forEach(function (n) { s[n] = readLength(n, o.same === false ? o[n] : o.mall); });
+    return s;
+  }
+
+  var tilesFor = null; // what the open gallery was drawn for
+
+  function drawGallery() {
+    if ($("gallery").hidden || !info) return;
+    var key = lit([picked, own, f.color.value, unit, area(), info.unit]);
+    if (key === tilesFor) return;
+    tilesFor = key;
+    drawBin();
+    if (picked[0] === "o" && document.activeElement !== $("presetName")) { $("presetName").value = picked.slice(2); nameState(); }
+    var focus = document.activeElement && document.activeElement.dataset.key, box = $("tiles");
+    box.textContent = "";
+    [["Yours", own || {}, "o:"], ["Built in", BUILT_IN, "b:"]].forEach(function (g) {
+      var names = Object.keys(g[1]);
+      if (!names.length) return;
+      if (g[2] === "o:") names.sort();
+      var h = document.createElement("h2"), grid = document.createElement("div");
+      h.textContent = g[0];
+      grid.className = "tiles";
+      names.forEach(function (n) {
+        var tile = document.createElement("div"), b = button("", frame(presetSettings(g[1][n]), 56, 40), n, function () { pickPreset(g[2] + n); });
+        var label = document.createElement("span");
+        label.className = "label";
+        label.textContent = n.replace(/ × /g, "\u00a0×\u00a0").replace(/(\d) (pt|mm)/g, "$1\u00a0$2");
+        b.append(label);
+        b.dataset.key = g[2] + n;
+        b.setAttribute("aria-pressed", picked === g[2] + n);
+        tile.className = "tile";
+        tile.append(b);
+        grid.append(tile);
+        if (focus === b.dataset.key) b.focus();
+      });
+      box.append(h, grid);
+    });
+  }
+
+  // Delete sits beside Save, only while one of the user's own presets is picked.
+  function drawBin() {
+    var n = picked[0] === "o" ? picked.slice(2) : null, slot = $("binSlot");
+    if (slot.dataset.for === String(n)) return;
+    slot.dataset.for = String(n);
+    slot.textContent = "";
+    slot.hidden = n === null;
+    if (n !== null) slot.append(button("icon", BIN, "Delete preset " + n, function (e) { e.preventDefault(); removePreset(n); }));
+  }
+
+  function openGallery(open) {
+    $("gallery").hidden = !open;
+    $("presetBtn").setAttribute("aria-expanded", open);
+    tilesFor = null;
+    if (open) { $("presetName").value = picked[0] === "o" ? picked.slice(2) : ""; nameState(); }
+    drawGallery();
+  }
+  $("presetBtn").onclick = function () { openGallery($("gallery").hidden); };
+  document.addEventListener("mousedown", function (e) {
+    if (!$("gallery").hidden && !e.target.closest(".presets")) openGallery(false);
+  });
+  document.querySelector(".presets").onkeydown = function (e) {
+    if (e.key === "Escape" && !$("gallery").hidden) { openGallery(false); $("presetBtn").focus(); }
+  };
+
+  function loadPresets() { return "presetsRead()"; }
+  loadPresets.done = function (o) {
+    try {
+      own = o.ok ? JSON.parse(o.text || "{}") : null;
+      if (!own || typeof own !== "object" || Array.isArray(own)) own = null;
+    } catch (e) { own = null; }
+    if (!own) note = "Your saved presets can't be read, so saving is off.";
+    paint();
+  };
+
+  // Writes the whole list; the panel only adopts it once the file is safely written.
+  function writePresets(next, then) {
+    var job = function () { return "presetsWrite(" + lit(JSON.stringify(next)) + ")"; };
+    job.done = function (o) {
+      if (o.ok) { own = next; then(); } else error = o.msg;
+      paint();
+    };
+    run(job);
+  }
+
+  function copyOwn() { return JSON.parse(JSON.stringify(own)); }
+
+  function nameState() {
+    var n = $("presetName").value.trim();
+    $("saveGo").disabled = !n || !own;
+    $("saveGo").textContent = own && own.hasOwnProperty(n) ? "Replace" : "Save";
+  }
+  $("presetName").oninput = nameState;
+  $("saveForm").onsubmit = function (e) {
+    e.preventDefault();
+    var n = $("presetName").value.trim(), next, o;
+    if (!n || !own) return;
+    if (!read()) return paint();
+    Object.keys(LENGTHS).forEach(tidyField); // a bare "5" must keep its unit in the file
+    next = copyOwn();
+    o = snapshot();
+    delete o.on;
+    next[n] = o;
+    writePresets(next, function () { picked = "o:" + n; note = "Saved preset " + n + "."; nameState(); });
+  };
+  function removePreset(n) {
+    var next = copyOwn();
+    delete next[n];
+    writePresets(next, function () {
+      if (picked === "o:" + n) picked = "";
+      note = "Deleted preset " + n + ".";
+      nameState();
+      $("presetName").focus();
+    });
+  }
+  $("unit").onchange = function () {
+    setUnit(this.value);
+    localStorage.gridUnit = unit;
+    if (!editing) remember();
+    paint();
+  };
+
+  // ---- jobs ----
+
+  function current() {
+    return editing && info && info.grids.filter(function (g) { return g.id === editing.id; })[0];
+  }
+
+  // Redraws whatever is live on the canvas: the grid being edited, or the preview.
+  function redraw() {
+    if (!info) return;
+    var g = current(), s, old;
+    if (!g && !$("preview").checked) return;
+    s = read();
+    if (!s) return void paint();
+    if (g) {
+      old = JSON.parse(g.data);
+      s.n = old.n; s.was = old.was; s.refs = old.refs;
+      return "gridSave(" + lit(g.id) + "," + lit(s) + "," + (s.on !== old.on) + ")";
+    }
+    s.refs = draftRefs(s);
+    where = place();
+    return 'gridSave("draft",' + lit(s) + ",true)";
+  }
+
+  function draftRefs(s) {
+    var d = info.draft && JSON.parse(info.draft);
+    return d && d.on === s.on ? d.refs : null;
+  }
+
+  function addGrid() {
+    var s = info && !editing && read();
+    if (!s) return void paint();
+    s.refs = draftRefs(s);
+    $("preview").checked = false;
+    return 'gridSave("",' + lit(s) + ",true)";
+  }
+
+  function dropDraft() { return info && info.draft && !$("preview").checked ? 'gridDelete("draft")' : ""; }
+
+  function refresh() { return "gridInfo()"; }
+
+  function place() { return info ? lit([info.doc, info.artboard, info.box, info.shapes, info.shape]) : ""; }
+
+  // ---- showing state ----
+
+  function show(o) {
+    error = o.ok ? "" : o.msg;
+    if (o.ok) {
+      if (info && info.doc !== o.doc) { $("preview").checked = false; editing = null; }
+      var first = !info;
+      info = o;
+      // First run: use the document's own unit and turn the starting percentages into round numbers.
+      if (!unit) {
+        var u = { m: "cm", ft: "in", yd: "in" }[o.unit] || o.unit;
+        if (localStorage.gridForm) { unit = u; $("unit").value = u; } else setUnit(u, true);
+      }
+      if (first) Object.keys(LENGTHS).forEach(tidyField); // sizes saved as "9 mm" read "25.512 pt" when the unit is pt
+      if (editing && !current()) editing = null;
+      if (o.draft && !$("preview").checked) run(dropDraft); // left over from a closed panel or an undo
+      else if ($("preview").checked && !editing && where !== place()) { where = place(); run(redraw); }
+    } else if (/^Open a document/.test(o.msg)) {
+      info = null; editing = null; $("preview").checked = false;
+    }
+    paint();
+  }
+
+  function size(b) {
+    var u = unit === "%" ? info.unit : unit, r = function (x) { return Math.round(x / per(u) * 100) / 100; };
+    return r(b.w) + " × " + r(b.h) + " " + u;
+  }
+
+  function paint() {
+    var layout = f.type.value === "layout", g = current(), text = error || note;
+    document.querySelectorAll("[data-for]").forEach(function (el) { el.hidden = el.dataset.for !== f.type.value; });
+    $("centerRow").hidden = !f.cw.value.trim() && !f.rh.value.trim();
+    $("oneMargin").hidden = !f.same.checked;
+    $("sides").hidden = f.same.checked;
+    $("fillOption").hidden = !layout;
+    if (!layout && f.style.value === "fill") f.style.value = "lines";
+    // Column guides always run edge to edge, like InDesign's.
+    $("bleedRow").hidden = f.style.value === "fill" || (layout && f.style.value === "guides");
+    $("look").hidden = f.style.value === "guides";
+    $("opacityOut").textContent = f.opacity.value + "%";
+
+    if (!text && info) {
+      if (g) text = "Editing " + g.name;
+      else if (f.on.value === "shapes") text = info.shapes ? (info.shapes > 1 ? info.shapes + " shapes" : "Shape, " + size(info.shape)) : "Select a shape on the canvas.";
+      else if (f.on.value === "all") text = info.artboards + (info.artboards > 1 ? " artboards" : " artboard");
+      else text = info.artboard + ", " + size(info.box);
+    }
+    $("status").textContent = text || "";
+    $("status").classList.toggle("err", !!error);
+
+    $("addBar").hidden = !!g;
+    $("editBar").hidden = !g;
+    $("add").disabled = $("preview").disabled = $("presetBtn").disabled = $("unit").disabled = !info;
+    if (info) sliders();
+    f.opacity.style.setProperty("--p", (f.opacity.value - 5) / 95);
+    pictures();
+    drawGallery();
+    list();
+  }
+
+  function track(el) { el.style.setProperty("--p", el.max > 0 ? (el.value - el.min) / (el.max - el.min) : 0); }
+
+  // ---- pictures: the real geometry, small. Too-dense lines and hairline gaps are thinned to stay readable ----
+
+  // Adds sizes up in pairs, so a thinned picture still shows which part is bigger.
+  function halve(a) { return a && a.filter(function (_, i) { return i % 2 === 0; }).map(function (x, i) { return x + (a[i * 2 + 1] || 0); }); }
+
+  // Returns SVG markup. Settings can come from a document's tags, so only numbers and a checked color go in.
+  function picture(s, maxW, maxH) {
+    var a = area(), k = Math.min(maxW / a.w, maxH / a.h), w = Math.max(2, a.w * k), h = Math.max(2, a.h * k), geo, t = {}, d = "", minor = "";
+    var n = function (x) { return (+x).toFixed(2); }, color = /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : "#00AEEF";
+    var short = Math.min(a.w, a.h), px = 1 / k;
+    try {
+      Object.keys(s).forEach(function (x) { t[x] = s[x]; });
+      if (t.type === "layout") {
+        if (t.cols > 1 && resolve(t.gx, short, short) > 0) t.gx = Math.max(resolve(t.gx, short, short), px);
+        if (t.rows > 1 && resolve(t.gy, short, short) > 0) t.gy = Math.max(resolve(t.gy, short, short), px);
+        while (s.style !== "fill" && t.rows > 8 && a.h * k / t.rows < 4) { t.rows = Math.ceil(t.rows / 2); t.heights = halve(t.heights); }
+        while (s.style !== "fill" && t.cols > 8 && a.w * k / t.cols < 4) { t.cols = Math.ceil(t.cols / 2); t.widths = halve(t.widths); }
+        geo = gridGeometry(t, a.w, a.h);
+        if (typeof geo === "string") geo = gridGeometry(s, a.w, a.h);
+      } else {
+        t.step = resolve(t.step, short, short);
+        if (t.step > 0) {
+          if (t.step / (t.sub || 1) < 4 * px) t.sub = 1;
+          while (t.step < 4 * px) t.step *= 2;
+        }
+        geo = gridGeometry(t, a.w, a.h);
+      }
+      if (typeof geo === "string") geo = { rects: [], lines: [] };
+      geo.rects.forEach(function (r) { d += "M" + n(r[0] * k) + " " + n(r[1] * k) + "h" + n(r[2] * k) + "v" + n(r[3] * k) + "h-" + n(r[2] * k) + "z"; });
+      geo.lines.forEach(function (l) {
+        var seg = "M" + n(l[0] * k) + " " + n(l[1] * k) + "L" + n(l[2] * k) + " " + n(l[3] * k);
+        if (l[4]) minor += seg; else d += seg;
+      });
+    } catch (e) { d = minor = ""; }
+    var fill = s.style === "fill" && s.type === "layout", ink = s.style === "guides" ? "#0099CC" : color;
+    // Never fainter than readable here; the canvas shows the true opacity.
+    var alpha = s.style === "guides" ? 1 : Math.max(+s.opacity || 20, fill ? 35 : 60) / 100;
+    var paint = fill ? 'fill="' + ink + '"' : 'fill="none" stroke="' + ink + '" stroke-width="';
+    return '<svg class="pic" aria-hidden="true" width="' + n(w) + '" height="' + n(h) + '"><g opacity="' + alpha + '"><path d="' + d + '" ' + paint + (fill ? "" : '1"') + "/>" +
+      (minor ? '<path d="' + minor + '" ' + paint + '.4"/>' : "") + "</g></svg>";
+  }
+
+  function frame(s, w, h) { return '<span class="frame">' + picture(s, w, h) + "</span>"; }
+
+  // ---- column widths and row heights: drag the line between two, or type a size ----
+
+  // One bar: count, gutter, fixed and own are the names of its settings; down = tracks stack top to bottom.
+  function sizeBar(id, word, size, count, gutter, fixed, own, down) {
+    var box = $(id), sizes = []; // current sizes in points
+
+    function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+    function per1() { return unit === "%" ? sum(sizes) / 100 : per(unit); } // % is of the space the tracks share
+    function step() { return unit === "%" ? 0.5 : niceStep(shortSide() / 10 / per(unit)); }
+    function text(w, suffix) { return Math.round(w / per1() * 100) / 100 + (suffix ? (unit === "%" ? "%" : " " + unit) : ""); }
+    function suffixed() { return down || sizes.length <= 3; } // narrow columns only have room for the number
+
+    function draw(s) {
+      var short = shortSide(), a = resolve(down ? s.mt : s.ml, short, short), b = down ? area().h - resolve(s.mb, short, short) : area().w - resolve(s.mr, short, short);
+      var n = s[count], t = s.type === "layout" && n > 1 && !s[fixed] ? tracks(a, b, n, resolve(s[gutter], short, short), 0, false, word, s[own]) : "";
+      $(id + "Box").hidden = typeof t === "string";
+      if (typeof t === "string") return;
+      sizes = t.map(function (x) { return x[1]; });
+      $(id + "Equal").hidden = !s[own];
+      var total = sum(sizes), before = 0;
+      if (box.childElementCount !== n * 2 - 1) build(n);
+      sizes.forEach(function (w, i) {
+        var track = box.children[i], g = box.children[n + i], input = track.firstChild;
+        track.style.flexGrow = w / total * 100;
+        if (input !== document.activeElement) { input.value = text(w, suffixed()); input.setAttribute("aria-invalid", false); }
+        before += w;
+        if (!g) return;
+        g.style[down ? "top" : "left"] = "calc((100% - " + (n - 1) * 2 + "px) * " + before / total + " + " + (i * 2 + 1) + "px)";
+        g.setAttribute("aria-valuemin", 0);
+        g.setAttribute("aria-valuemax", Math.round((w + sizes[i + 1]) / total * 100));
+        g.setAttribute("aria-valuenow", Math.round(w / total * 100));
+        g.setAttribute("aria-valuetext", word + " " + (i + 1) + " is " + text(w, true) + ", " + word.toLowerCase() + " " + (i + 2) + " is " + text(sizes[i + 1], true));
+      });
+    }
+
+    // Tracks first, then the grips between them. Past what fits, the bar scrolls.
+    function build(n) {
+      box.textContent = "";
+      if (down) box.style.height = n * 28 + "px";
+      else box.style.width = n > 6 ? n * 48 + "px" : "";
+      for (var i = 0; i < n; i++) {
+        var track = document.createElement("div"), input = document.createElement("input");
+        track.className = "track";
+        input.type = "text";
+        input.dataset.bar = id;
+        input.dataset.track = i;
+        input.setAttribute("aria-label", size + " of " + word.toLowerCase() + " " + (i + 1));
+        track.append(input);
+        box.append(track);
+      }
+      for (i = 0; i < n - 1; i++) box.append(grip(i, n <= 6));
+    }
+
+    // Gives track i the size w. The tracks listed in give share the difference in proportion; the others stay as they are.
+    function resize(from, i, give, w) {
+      var rest = sum(give.map(function (k) { return from[k]; })), all = from[i] + rest, least = Math.min(step() * per1(), all / (give.length + 1) / 2);
+      var next = from.slice();
+      next[i] = Math.max(least, Math.min(all - least * give.length, w));
+      give.forEach(function (k) { next[k] = from[k] * (all - next[i]) / rest; });
+      f[own].value = next.map(function (x) { return +x.toFixed(4); }).join(":");
+      changed(true);
+    }
+
+    // Which tracks make room for a typed size: those still at the most common size, so a header and
+    // footer set earlier keep theirs. If all differ: the later ones, or for the last track the one before.
+    function giving(i) {
+      var seen = {}, best = [], later = [];
+      sizes.forEach(function (w, k) {
+        var same = w.toFixed(2);
+        if (k === i) return;
+        (seen[same] = seen[same] || []).push(k);
+        if (seen[same].length >= best.length) best = seen[same];
+        if (k > i) later.push(k);
+      });
+      return best.length > 1 ? best : later.length ? later : [i - 1];
+    }
+
+    function grip(i, tab) {
+      var g = document.createElement("div"), from = null, p0 = 0;
+      var snap = function (w, fine) { return tidy(w / per1(), step() / (fine ? 10 : 1)) * per1(); };
+      var at = function (e) { return down ? e.clientY : e.clientX; };
+      g.className = "grip";
+      g.tabIndex = tab ? 0 : -1; // with many, Tab goes from size to size; the fields do all a grip does
+      g.title = "Drag to move this line. Hold Shift for fine steps.";
+      g.setAttribute("role", "slider");
+      g.setAttribute("aria-orientation", down ? "vertical" : "horizontal");
+      g.setAttribute("aria-label", "Line between " + word.toLowerCase() + "s " + (i + 1) + " and " + (i + 2));
+      g.onpointerdown = function (e) { from = sizes.slice(); p0 = at(e); g.setPointerCapture(e.pointerId); };
+      g.onpointermove = function (e) {
+        if (from) resize(from, i, [i + 1], snap(from[i] + (at(e) - p0) / (down ? box.clientHeight : box.clientWidth) * sum(from), e.shiftKey));
+      };
+      g.onpointerup = g.onpointercancel = function () { from = null; };
+      g.onkeydown = function (e) {
+        // The line moves the way the arrow points; the off-axis arrows follow along.
+        var d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: down ? -1 : 1, ArrowDown: down ? 1 : -1 }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        resize(sizes, i, [i + 1], snap(sizes[i] + d * step() / (e.shiftKey ? 10 : 1) * per1(), e.shiftKey));
+      };
+      return g;
+    }
+
+    function type(input) {
+      var i = +input.dataset.track, typed = input.value.trim(), pct = /^(\d*\.?\d+)\s*%$/.exec(typed), v;
+      if (pct || unit === "%") v = parseFloat(pct ? pct[1] : typed) / 100 * sum(sizes);
+      else v = parseLength(typed, unit) * per(unit);
+      if (!(v > 0)) {
+        error = "Use a " + size.toLowerCase() + " like 30 mm or 12 pt.";
+        paint();
+        input.setAttribute("aria-invalid", true);
+        return;
+      }
+      if (input.value !== text(sizes[i], suffixed())) resize(sizes, i, giving(i), v);
+      input.value = text(sizes[i], suffixed());
+      input.setAttribute("aria-invalid", false);
+    }
+
+    $(id + "Equal").onclick = function () { f[own].value = ""; changed(true); var g = box.querySelector(".grip"); if (g) g.focus(); };
+    return { draw: draw, type: type };
+  }
+
+  var bars = {
+    colBar: sizeBar("colBar", "Column", "Width", "cols", "gx", "cw", "widths", false),
+    rowBar: sizeBar("rowBar", "Row", "Height", "rows", "gy", "rh", "heights", true)
+  };
+
+  var CHEVRON = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>';
+
+  function pictures() {
+    var b = $("presetBtn"), name = document.createElement("span"), kept = error, s;
+    name.className = "name";
+    name.textContent = picked ? picked.slice(2) : "Choose a preset";
+    if (!info) { $("stage").textContent = ""; b.textContent = ""; b.append(name); return; }
+    s = read();
+    error = kept; // read() reports bad fields; that belongs to whoever changed them
+    if (s) { $("stage").innerHTML = picture(s, 232, 96); bars.colBar.draw(s); bars.rowBar.draw(s); }
+    b.innerHTML = picked && s ? frame(s, 34, 26) : "";
+    b.append(name);
+    b.insertAdjacentHTML("beforeend", CHEVRON);
+  }
+
+  var sliding = null; // the slider being dragged; its own value must not be written back under the pointer
+
+  // Gutters go up to a tenth of the area's short side, margins a quarter of the side they eat into. Typing can go further.
+  function sliders() {
+    f.gx.disabled = +f.cols.value < 2;
+    f.gy.disabled = +f.rows.value < 2;
+    document.querySelectorAll("[data-slide]").forEach(function (el) {
+      var n = el.dataset.slide, v, max, k;
+      el.disabled = f[n].disabled;
+      el.parentNode.classList.toggle("off", el.disabled);
+      if (el === sliding) return;
+      if (n in LENGTHS) {
+        k = unit === "%" ? shortSide() / 100 : per(unit);
+        max = (n === "mt" || n === "mb" ? area().h * 0.25 : n === "ml" || n === "mr" ? area().w * 0.25 : shortSide() * (n === "mall" ? 0.25 : 0.1)) / k;
+        el.step = unit === "%" ? 0.5 : niceStep(max);
+        el.max = Math.ceil(max / el.step) * el.step;
+        v = readLength(n);
+        if (v !== null) el.value = resolve(v, shortSide(), shortSide()) / k;
+      } else el.value = f[n].value;
+      el.setAttribute("aria-valuetext", f[n].value);
+      track(el);
+    });
+  }
+
+  var EYE = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/></svg>';
+  var EYE_OFF = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8ZM2.5 13.5l11-11"/></svg>';
+  var BIN = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.6 9h6.8l.6-9M6.7 7v4M9.3 7v4"/></svg>';
+  var listed = null;
+
+  function list() {
+    var grids = info ? info.grids : [], key = lit([grids.map(function (g) { return [g.id, g.name, g.visible, g.data]; }), info && area(), editing && editing.id]);
+    if (key === listed) return; // rebuilding would drop keyboard focus
+    listed = key;
+    var focus = document.activeElement && document.activeElement.dataset.key;
+    var ul = $("list"), any = grids.some(function (g) { return g.visible; });
+    ul.textContent = "";
+    grids.forEach(function (g) {
+      var li = document.createElement("li");
+      var active = !!editing && editing.id === g.id, s = null, t = document.createElement("span");
+      try { s = JSON.parse(g.data); } catch (e) {}
+      li.className = (g.visible ? "" : "off ") + (active ? "on" : "");
+      var name = button("name", s ? frame(s, 34, 26) : "", "Edit " + g.name, function () { edit(g); });
+      t.className = "t";
+      t.textContent = g.name;
+      name.append(t);
+      name.setAttribute("aria-pressed", active);
+      li.append(name,
+        button("icon", g.visible ? EYE : EYE_OFF, (g.visible ? "Hide " : "Show ") + g.name, function () { run(function () { return "gridShow(" + lit(g.id) + "," + !g.visible + ")"; }); }),
+        button("icon", BIN, "Delete " + g.name, function () { run(function () { return "gridDelete(" + lit(g.id) + ")"; }); }));
+      [].forEach.call(li.children, function (b, i) { b.dataset.key = g.id + i; if (b.dataset.key === focus) setTimeout(function () { b.focus(); }); });
+      ul.append(li);
+    });
+    $("hint").textContent = grids.length ? "" : "Grids you add show up here, each on its own layer.";
+    $("hint").hidden = grids.length > 0;
+    $("showAll").hidden = grids.length < 2;
+    $("showAll").textContent = any ? "Hide all" : "Show all";
+    $("showAll").onclick = function () { run(function () { return 'gridShow("",' + !any + ")"; }); };
+  }
+
+  function button(cls, html, label, fn) {
+    var b = document.createElement("button");
+    b.className = cls; b.innerHTML = html; b.title = label; b.onclick = fn;
+    b.setAttribute("aria-label", label);
+    return b;
+  }
+
+  // ---- editing ----
+
+  function edit(g) {
+    if (editing && editing.id === g.id) return stopEditing();
+    var s;
+    try { s = JSON.parse(g.data); } catch (e) { error = "This grid's settings can't be read. Delete it and add a new one."; return paint(); }
+    $("preview").checked = false;
+    editing = { id: g.id, before: s };
+    error = note = picked = "";
+    write(s);
+    run(dropDraft);
+    paint();
+  }
+
+  function stopEditing() { editing = null; error = note = ""; remember(); paint(); }
+
+  $("done").onclick = stopEditing;
+  $("refit").onclick = function () { run(redraw); };
+  $("revert").onclick = function () {
+    write(editing.before);
+    error = note = picked = "";
+    paint();
+    run(function () {
+      var g = current(), s, now;
+      if (!g) return;
+      s = JSON.parse(JSON.stringify(editing.before));
+      now = JSON.parse(g.data);
+      s.n = now.n; s.was = now.was;
+      return "gridSave(" + lit(g.id) + "," + lit(s) + ",false)";
+    });
+  };
+
+  // ---- events ----
+
+  var timer = 0;
+  form.oninput = function (e) {
+    var t = e.target, to = t.dataset && t.dataset.slide;
+    if (t.id === "preview" || (t.dataset && t.dataset.bar)) return; // widths apply once typed in full
+    if (to) {
+      sliding = t;
+      f[to].value = !(to in LENGTHS) ? t.value : +(+t.value).toFixed(4) + (unit === "%" ? "%" : " " + unit);
+      t.setAttribute("aria-valuetext", f[to].value);
+      track(t);
+    }
+    if (t === f.same) {
+      if (f.same.checked) f.mall.value = f.mt.value;
+      else ["mt", "mr", "mb", "ml"].forEach(function (m) { f[m].value = f.mall.value; });
+    }
+    changed(!!to);
+  };
+
+  // live: redraw as a slider moves, at most every 120 ms; otherwise wait for typing to pause.
+  function changed(live) {
+    error = note = picked = "";
+    if (info) read();
+    paint();
+    if (!editing) remember();
+    if (live && timer) return;
+    clearTimeout(timer);
+    timer = setTimeout(function () { timer = 0; run(redraw); }, live ? 120 : 250);
+  }
+
+  // Leaving a field shows what was understood: "5" -> "5 mm", "1/2 in" -> "12.7 mm".
+  function tidyField(n) {
+    var v = info && f[n].value.trim() ? readLength(n) : null;
+    if (v !== null) writeLength(n, v);
+  }
+  form.onchange = function (e) {
+    sliding = null;
+    if (e.target.dataset.bar) return bars[e.target.dataset.bar].type(e.target);
+    if (e.target.name in LENGTHS) { tidyField(e.target.name); if (!editing) remember(); }
+    paint();
+  };
+  form.onsubmit = function (e) {
+    e.preventDefault();
+    clearTimeout(timer); timer = 0;
+    run(editing ? redraw : addGrid);
+  };
+  $("preview").onchange = function (e) { e.stopPropagation(); error = note = ""; run(this.checked ? redraw : dropDraft); paint(); };
+
+  // Up/Down nudges the first number in a length field, Shift by 10, like Illustrator's own fields.
+  form.onkeydown = function (e) {
+    var step = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+    if (!step || e.target.type !== "text") return;
+    e.preventDefault();
+    e.target.value = (e.target.value || "0").replace(/-?\d*\.?\d+/, function (n) {
+      var v = Math.round((+n + step * (e.shiftKey ? 10 : 1)) * 1000) / 1000;
+      return LENGTHS[e.target.name] ? v : Math.max(0, v);
+    });
+    if (e.target.dataset.bar) bars[e.target.dataset.bar].type(e.target);
+    else form.oninput({ target: e.target });
+  };
+
+  // The form survives closing the panel.
+  function remember() { localStorage.gridForm = JSON.stringify(snapshot()); }
+  try { fill(JSON.parse(localStorage.gridForm || "{}")); } catch (e) {}
+  if (unit) $("unit").value = unit;
+
+  // Match Illustrator's UI brightness.
+  function theme() {
+    var c = JSON.parse(cep.getHostEnvironment()).appSkinInfo.panelBackgroundColor.color;
+    document.body.classList.toggle("light", (c.red + c.green + c.blue) / 3 > 128);
+    document.body.style.setProperty("--bg", "rgb(" + [c.red, c.green, c.blue].map(Math.round).join() + ")");
+  }
+
+  paint();
+  if (cep) {
+    theme();
+    cep.addEventListener("com.adobe.csxs.events.ThemeColorChanged", theme);
+    // ponytail: CEP gives Illustrator panels no selection-change event, so re-read when the pointer
+    // or focus comes back. Nothing polls while the panel is idle.
+    var look = function () { if (!busy && !queue.length) run(refresh); };
+    window.addEventListener("focus", look);
+    document.body.addEventListener("mouseenter", look);
+    var dir = decodeURIComponent(location.pathname).replace(/[^\/]*$/, "");
+    run(function () { return "$.evalFile(File(" + lit(dir + "grid-math.js") + "));$.evalFile(File(" + lit(dir + "host.jsx") + "));gridInfo()"; });
+    run(loadPresets);
+  } else run(refresh);
+</script>
+</body>
+</html>
