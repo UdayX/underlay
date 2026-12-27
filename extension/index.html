@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Grids</title>
+<title>Underlay</title>
 <style>
   /* Surfaces are tints over Illustrator's own panel color, so all four UI brightness levels work. */
   :root {
@@ -282,7 +282,7 @@
     var job = queue.shift(), script = job();
     if (!script) return next();
     busy = true;
-    if (!cep) { busy = false; return show({ ok: false, msg: "Open this panel in Illustrator: Window > Extensions > Grids" }); }
+    if (!cep) { busy = false; return show({ ok: false, msg: "Open this panel in Illustrator: Window > Extensions > Underlay" }); }
     cep.evalScript(script, function (r) {
       var o;
       busy = false;

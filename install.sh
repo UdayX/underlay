@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the Grids extension for the current user (Illustrator: Window > Extensions > Grids).
+# Installs the Underlay extension for the current user (Illustrator: Window > Extensions > Underlay).
 # It's unsigned, so this also turns on CEP's PlayerDebugMode, which lets Adobe apps load unsigned extensions.
 set -e
 SRC="$(cd "$(dirname "$0")" && pwd)/extension"
@@ -9,4 +9,4 @@ rm -rf "$DEST"
 cp -R "$SRC" "$DEST"
 for v in 9 10 11 12 13; do defaults write "com.adobe.CSXS.$v" PlayerDebugMode 1; done
 echo "Installed to $DEST"
-echo "Restart Illustrator, then Window > Extensions > Grids."
+echo "Restart Illustrator, then Window > Extensions > Underlay."

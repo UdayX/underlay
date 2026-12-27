@@ -1,8 +1,8 @@
-# Illustrator Grids
+# Underlay
 
 A panel for Adobe Illustrator that builds layout grids: columns, rows, gutters and margins, like the ones in InDesign and Photoshop. No more drawing them by hand.
 
-![The Grids panel beside a poster with a 6 by 9 grid over it](docs/hero.png)
+![The Underlay panel beside a poster with a 6 by 9 grid over it](docs/hero.png)
 
 Every grid sits on its own locked, non-printing layer, so it never gets in the way of the artwork. You can change it whenever you like, even after closing and reopening the file.
 
@@ -28,12 +28,12 @@ Every grid sits on its own locked, non-printing layer, so it never gets in the w
 You need macOS and Illustrator. I built and tested it on Illustrator 2027; the panel is set to load in version 25 (2021) and later, but I haven't tried the older ones.
 
 ```bash
-git clone https://github.com/UdayX/illustrator-grids.git
-cd illustrator-grids
+git clone https://github.com/UdayX/underlay.git
+cd underlay
 ./install.sh
 ```
 
-Restart Illustrator, then open **Window > Extensions > Grids**.
+Restart Illustrator, then open **Window > Extensions > Underlay**.
 
 To update, run `git pull` and `./install.sh` again. To remove it, delete `~/Library/Application Support/Adobe/CEP/extensions/com.gridtool`.
 
@@ -44,7 +44,7 @@ To update, run `git pull` and `./install.sh` again. To remove it, delete `~/Libr
 > for v in 9 10 11 12 13; do defaults delete com.adobe.CSXS.$v PlayerDebugMode; done
 > ```
 >
-> The Grids panel will stop loading if you do.
+> Underlay will stop loading if you do.
 
 ## Using it
 

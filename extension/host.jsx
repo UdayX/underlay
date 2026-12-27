@@ -371,6 +371,7 @@ function gridDelete(id) {
 
 // ---- presets file: the user's own work, so it lives outside CEP's cache and survives reinstalls ----
 
+// The folder keeps the plugin's first name, so presets saved before the rename still load.
 function presetsFile() { return new File(Folder.userData + "/Illustrator Grids/presets.json"); }
 
 function presetsRead() {
