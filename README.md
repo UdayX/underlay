@@ -25,7 +25,18 @@ Every grid sits on its own locked, non-printing layer, so it never gets in the w
 
 ## Install
 
-You need macOS and Illustrator. I built and tested it on Illustrator 2027; the panel is set to load in version 25 (2021) and later, but I haven't tried the older ones.
+You need Illustrator on Windows or macOS. The panel is set to load in version 25 (2021) and later. I've used it in Illustrator 2027 on a Mac. On Windows the installer is tested, but the panel hasn't been tried inside Illustrator yet, so please [open an issue](https://github.com/UdayX/underlay/issues) if something looks wrong.
+
+### Windows
+
+1. Download **[Underlay-Windows.zip](https://github.com/UdayX/underlay/releases/latest/download/Underlay-Windows.zip)**.
+2. Right-click it, choose **Extract All**, and open the extracted `underlay` folder.
+3. Double-click `install.bat`. The file isn't signed, so Windows may warn you: choose **More info**, then **Run anyway**.
+4. Restart Illustrator, then open **Window > Extensions > Underlay**.
+
+To update, download the zip again and run `install.bat`. To remove it, delete the folder `%APPDATA%\Adobe\CEP\extensions\com.gridtool`.
+
+### macOS
 
 ```bash
 git clone https://github.com/UdayX/underlay.git
@@ -37,14 +48,22 @@ Restart Illustrator, then open **Window > Extensions > Underlay**.
 
 To update, run `git pull` and `./install.sh` again. To remove it, delete `~/Library/Application Support/Adobe/CEP/extensions/com.gridtool`.
 
+### What the installer changes
+
 > [!IMPORTANT]
-> The panel isn't signed by Adobe, so the installer turns on Adobe's `PlayerDebugMode` setting for your user account. That lets Adobe apps load **any** unsigned extension, not only this one. To turn it off again:
->
-> ```bash
-> for v in 9 10 11 12 13; do defaults delete com.adobe.CSXS.$v PlayerDebugMode; done
-> ```
->
-> Underlay will stop loading if you do.
+> The panel isn't signed by Adobe, so the installer turns on Adobe's `PlayerDebugMode` setting for your user account. That lets Adobe apps load **any** unsigned extension, not only this one. Underlay stops loading if you turn it off again.
+
+To turn it off on Windows, in Command Prompt:
+
+```bat
+for %v in (9 10 11 12 13) do reg delete HKCU\Software\Adobe\CSXS.%v /v PlayerDebugMode /f
+```
+
+On macOS, in Terminal:
+
+```bash
+for v in 9 10 11 12 13; do defaults delete com.adobe.CSXS.$v PlayerDebugMode; done
+```
 
 ## Using it
 
@@ -67,7 +86,7 @@ To update, run `git pull` and `./install.sh` again. To remove it, delete `~/Libr
 - **Hide the grid before exporting images.** The layer is non-printing, but Illustrator's PNG export still includes it.
 - Guides can't be clipped, so on a curved shape they span its bounding box.
 - One grid can have up to 3,000 cells or lines. Past that, Illustrator looks like it has hung.
-- Your presets are saved in `~/Library/Application Support/Illustrator Grids/presets.json`, so reinstalling doesn't touch them.
+- Your presets are saved in `Illustrator Grids/presets.json`, inside `%APPDATA%` on Windows or `~/Library/Application Support` on macOS. Reinstalling doesn't touch them.
 - The panel makes no network requests.
 
 ## How it's built

@@ -1045,7 +1045,8 @@
     var look = function () { if (!busy && !queue.length) run(refresh); };
     window.addEventListener("focus", look);
     document.body.addEventListener("mouseenter", look);
-    var dir = decodeURIComponent(location.pathname).replace(/[^\/]*$/, "");
+    // Windows gives "/C:/Users/..."; ExtendScript paths there start at the drive letter.
+    var dir = decodeURIComponent(location.pathname).replace(/^\/(?=[a-z]:)/i, "").replace(/[^\/]*$/, "");
     run(function () { return "$.evalFile(File(" + lit(dir + "grid-math.js") + "));$.evalFile(File(" + lit(dir + "host.jsx") + "));gridInfo()"; });
     run(loadPresets);
   } else run(refresh);

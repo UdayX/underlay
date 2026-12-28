@@ -1,0 +1,39 @@
+name: Windows installer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install from the release zip
+        shell: pwsh
+        run: |
+          $dest = "$env:APPDATA\Adobe\CEP\extensions\com.gridtool"
+          $home1 = "$env:RUNNER_TEMP\My files (1) & more"
+          function Check($name, $ok) { if (!$ok) { throw "FAIL $name" }; "pass $name" }
+          function Same { !(Compare-Object (Get-ChildItem extension -Recurse -File | Get-FileHash).Hash (Get-ChildItem $dest -Recurse -File | Get-FileHash).Hash) }
+          function Install($bat) { $p = Start-Process cmd -ArgumentList '/s', '/c', "`"`"$bat`" < nul`"" -Wait -PassThru -NoNewWindow; $p.ExitCode }
+
+          git archive --format=zip --prefix=underlay/ -o underlay.zip HEAD extension install.bat LICENSE
+          Expand-Archive underlay.zip $home1
+          Check "installs from a folder with spaces and symbols" ((Install "$home1\underlay\install.bat") -eq 0)
+          Check "every file copied" (Same)
+          foreach ($v in 9..13) {
+            $k = Get-Item "HKCU:\Software\Adobe\CSXS.$v"
+            Check "CSXS.$v set" ($k.GetValue("PlayerDebugMode") -eq "1" -and $k.GetValueKind("PlayerDebugMode") -eq "String")
+          }
+          "old" | Set-Content "$dest\left-over.txt"
+          Check "updating works" ((Install "$home1\underlay\install.bat") -eq 0)
+          Check "updating removes old files" (Same)
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\alone" | Out-Null
+          Copy-Item install.bat "$env:RUNNER_TEMP\alone"
+          Check "refuses to run without its files" ((Install "$env:RUNNER_TEMP\alone\install.bat") -eq 1)
+          Check "and leaves the installed copy alone" (Same)
+      - name: Grid geometry
+        run: node extension/grid-math.js
